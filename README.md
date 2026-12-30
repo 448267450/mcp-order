@@ -55,6 +55,67 @@ Type `exit` or `quit` to leave the chat.
 
 There is no need to start the server separately. The client and the agent launch it as a subprocess and communicate with it over stdio.
 
+## Connect to Claude Desktop
+
+Claude Desktop can use `server.py` directly, with no client code and no changes to the server. Complete the setup under Getting Started first. These steps were tested on macOS.
+
+### 1. Get the absolute paths
+
+With the virtual environment activated, run this in the project folder:
+
+```bash
+which python
+echo "$PWD/server.py"
+```
+
+Use the Python inside `.venv`, because that is where the `mcp` package is installed.
+
+### 2. Edit the config file
+
+In Claude Desktop, open **Settings › Desktop app**, click **Manage** next to Extensions, scroll to **Local MCP servers** and click **Edit config**. On macOS the file is `~/Library/Application Support/Claude/claude_desktop_config.json`.
+
+Add the `mcpServers` key, replacing the paths with your own:
+
+```json
+{
+  "mcpServers": {
+    "order-service": {
+      "command": "/absolute/path/to/mcp-order/.venv/bin/python",
+      "args": ["/absolute/path/to/mcp-order/server.py"]
+    }
+  }
+}
+```
+
+If the file already has other settings, such as `preferences`, put `mcpServers` next to them inside the same outer braces, separated by a comma. The file must contain only one top-level object.
+
+Check that the JSON is valid:
+
+```bash
+python3 -m json.tool ~/Library/Application\ Support/Claude/claude_desktop_config.json
+```
+
+### 3. Restart Claude Desktop
+
+Quit the app completely with **Cmd+Q**, then open it again. Closing the window is not enough.
+
+### 4. Enable the server
+
+In a new chat, click **+** › **Plugins** › **Connectors** and make sure `order-service` is switched on.
+
+### 5. Try it
+
+- `What is the status of A1001?`
+- `Cancel order A1002`
+
+The chat shows when a tool from `order-service` is used. Claude Desktop may ask for permission before running it. This replaces the confirmation prompt in `agent.py`.
+
+Order data is kept in memory, so changes are lost when the server restarts and are not shared with `agent.py`.
+
+### Troubleshooting
+
+If `order-service` is missing or shows as failed, check **Local MCP servers** in Settings, open the server and view its logs. Common causes are invalid JSON and wrong paths.
+
 ## Key Takeaways
 
 - Type hints generate the JSON Schema for tool parameters, and the docstring becomes the tool description.
@@ -63,6 +124,7 @@ There is no need to start the server separately. The client and the agent launch
 - The model chooses which tools to call, but the application code executes them.
 - Tools are invoked at the model's request, while the application decides when to read resources.
 - Destructive actions are confirmed by the user in the agent, and business rules are enforced in the server.
+- The same server works with both our own agent and Claude Desktop without any code changes.
 - Raising `ToolError` marks a tool result as failed (`is_error`).
 - A returned list is split into multiple text blocks in `content`. Use `structured_content["result"]` to get the whole list.
 - This project uses MCP Python SDK v2 (`MCPServer`), whose API differs from v1 (`FastMCP`).
@@ -73,4 +135,4 @@ There is no need to start the server separately. The client and the agent launch
 - [x] Build the MCP client
 - [x] Integrate the Claude API so the model can choose tools
 - [x] Add a cancel-order tool and a resource
-- [ ] Connect the server to an existing AI application
+- [x] Connect the server to an existing AI application
