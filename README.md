@@ -45,6 +45,6 @@ There is no need to start the server separately. The client launches it as a sub
 
 - [x] Build the MCP server
 - [x] Build the MCP client
-- [ ] Integrate the Claude API so the model can choose tools
+- [x] Integrate the Claude API so the model can choose tools
 - [ ] Add a cancel-order tool and a resource
 - [ ] Connect the server to an existing AI application
