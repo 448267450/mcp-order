@@ -9,13 +9,14 @@ server = StdioServerParameters(command=sys.executable, args=["server.py"])
 llm = AsyncAnthropic()
 
 
-async def ask(mcp_client, tools, messages):
+async def ask(mcp_client, tools, destructive, system, messages):
     while True:
         response = await llm.messages.create(
             model=MODEL,
             max_tokens=4096,
             tools=tools,
             messages=messages,
+            system=system,
         )
         messages.append({"role": "assistant", "content": response.content})
         
@@ -27,6 +28,16 @@ async def ask(mcp_client, tools, messages):
             if block.type != "tool_use":
                 continue
             print(f" [Call tool] {block.name}({block.input})")
+            if block.name in destructive:
+                answer = input(f"  Confirm {block.name}({block.input})? [y/N] ")
+                if answer.strip().lower() != "y":
+                    tool_results.append({
+                        "type": "tool_result",
+                        "tool_use_id": block.id,
+                        "content": "The user declined this action.",
+                        "is_error": True,
+                    })
+                    continue
             result = await mcp_client.call_tool(block.name, block.input)
             tool_results.append({
                 "type": "tool_result",
@@ -49,6 +60,14 @@ async def main():
             for t in listed.tools
         ]
         
+        destructive = {
+            t.name for t in listed.tools
+            if t.annotations and t.annotations.destructive_hint
+        }
+
+        policy = await mcp_client.read_resource("orders://cancellation-policy")
+        system = "You are a food delivery order assistant.\n" + policy.contents[0].text
+        
         messages = []
         while True:
             question = input("\nYou: ").strip()
@@ -57,7 +76,7 @@ async def main():
             if not question:
                 continue
             messages.append({"role": "user", "content": question})
-            print("Assistant:", await ask(mcp_client, tools, messages))
+            print("Assistant:", await ask(mcp_client, tools, destructive, system, messages))
         
         
 if __name__ == "__main__":
