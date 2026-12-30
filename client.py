@@ -12,7 +12,10 @@ async def main():
             print("Specification:", tool.description)
             print("Parameter:", tool.input_schema)
             
-        result = await client.call_tool("get_order_status", {"order_id": "A1001"})
-        print("Result:", result.content[0].text)
+        # result = await client.call_tool("get_order_status", {"order_id": "A1001"})
+        # print("Result:", result.content[0].text)
+        
+        result = await client.call_tool("list_orders", {})
+        print("Order List:", result.structured_content["result"])
         
 asyncio.run(main())

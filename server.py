@@ -15,5 +15,10 @@ def get_order_status(order_id: str) -> dict:
         return {"error": f"order not found {order_id}"}
     return order
 
+@mcp.tool()
+def list_orders() -> list[str]:
+    """List order numbers of all the delivery orders"""
+    return list(ORDERS.keys())
+
 if __name__ == "__main__":
     mcp.run()
